@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "ChefMvilCocinaFcil-hibrido",
-    "slug": "ChefMvilCocinaFcil-hibrido",
+    "name": "ChefMóvil - Cocina Fácil",
+    "slug": "chefmovil-hibrido",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
-    "scheme": "chefmvilcocinafcilhibrido",
-    "userInterfaceStyle": "automatic",
+    "scheme": "chefmovil",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -20,7 +20,8 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "bundler": "metro",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
