@@ -1,53 +1,199 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { NuevaRecetaModal } from '@/components/NuevaRecetaModal';
+import { PerfilModal } from '@/components/PerfilModal';
+import { RecetaCard } from '@/components/RecetaCard';
+import { useChef } from '@/state/ChefContext';
 import { Colors } from '@/theme/colors';
 
 /**
- * Pantalla de Inicio (Hito 1: cabecera UT1 + pruebas de navegación tipada).
- * En el Hito 2 conectará con el estado global (Context + AsyncStorage) para
- * mostrar el carrusel de recetas reales, búsqueda y alta de recetas.
+ * Pantalla Principal (InicioScreen) adaptada a Móvil (carrusel + lista vertical)
+ * y Tablet / Web ancha (cuadrícula adaptativa mediante useWindowDimensions).
  */
 export default function InicioScreen() {
+  const { width } = useWindowDimensions();
+  const esTablet = width >= 700;
+  const numColumnas = width >= 1100 ? 4 : width >= 860 ? 3 : 2;
+  const anchoTarjetaGrid = Math.floor((width - 48 - (numColumnas - 1) * 16) / numColumnas);
+
+  const { recetas, listaCompras, cargando, toggleFavorita, agregarReceta } = useChef();
+  const [busqueda, setBusqueda] = useState('');
+  const [mostrarNueva, setMostrarNueva] = useState(false);
+  const [mostrarPerfil, setMostrarPerfil] = useState(false);
+
+  const q = busqueda.trim().toLowerCase();
+  const recetasFiltradas = q
+    ? recetas.filter(
+        (r) =>
+          r.titulo.toLowerCase().includes(q) ||
+          r.nivel.toLowerCase().includes(q) ||
+          r.ingredientes.some((i) => i.nombre.toLowerCase().includes(q))
+      )
+    : recetas;
+
+  const favoritasCount = recetas.filter((r) => r.esFavorita).length;
+
+  function abrirDetalle(id: string) {
+    router.push({ pathname: '/receta/[id]', params: { id } });
+  }
+
+  const cabeceraComun = (
+    <View style={styles.headerWrapper}>
+      <View style={styles.topHeader}>
+        <View>
+          <Text style={styles.titulo}>Cocina Fácil</Text>
+          <Text style={styles.subtitulo}>¿Qué cocinamos hoy delicioso?</Text>
+        </View>
+        <Pressable onPress={() => setMostrarPerfil(true)} style={styles.avatarButton}>
+          <Ionicons name="person" size={22} color={Colors.Terracota} />
+        </Pressable>
+      </View>
+
+      <View style={styles.searchBar}>
+        <Ionicons name="search" size={20} color={Colors.TextoSecundario} />
+        <TextInput
+          value={busqueda}
+          onChangeText={setBusqueda}
+          placeholder="Buscar recetas, ingredientes…"
+          placeholderTextColor={Colors.TextoSecundario}
+          style={styles.searchInput}
+        />
+        {busqueda.length > 0 && (
+          <Pressable onPress={() => setBusqueda('')} hitSlop={8}>
+            <Ionicons name="close-circle" size={18} color={Colors.TextoSecundario} />
+          </Pressable>
+        )}
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Recetas Guardadas</Text>
+        <Pressable onPress={() => setBusqueda('')}>
+          <Text style={styles.seeAllText}>Ver todas</Text>
+        </Pressable>
+      </View>
+
+      {!esTablet && (
+        <>
+          <FlatList
+            horizontal
+            data={recetasFiltradas}
+            keyExtractor={(item) => `carrusel-${item.id}`}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.carouselList}
+            renderItem={({ item }) => (
+              <RecetaCard
+                receta={item}
+                variant="carousel"
+                onPress={() => abrirDetalle(item.id)}
+                onToggleFavorita={() => toggleFavorita(item.id)}
+              />
+            )}
+          />
+
+          <View style={styles.shoppingCtaWrapper}>
+            <Pressable
+              style={({ pressed }) => [styles.shoppingCta, pressed && styles.pressed]}
+              onPress={() => router.push('/(tabs)/compras')}
+            >
+              <Ionicons name="cart" size={20} color={Colors.SuperficieBlanco} />
+              <Text style={styles.shoppingCtaText}>Lista de Compras</Text>
+            </Pressable>
+          </View>
+
+          <Text style={[styles.sectionTitle, styles.exploreTitle]}>Explorar Recetas</Text>
+        </>
+      )}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.titulo}>Cocina Fácil</Text>
-            <Text style={styles.subtitulo}>¿Qué cocinamos hoy delicioso?</Text>
-          </View>
-          <View style={styles.avatar}>
-            <Ionicons name="person" size={22} color={Colors.Terracota} />
-          </View>
+      {cargando ? (
+        <View style={styles.loaderCenter}>
+          <ActivityIndicator size="large" color={Colors.Terracota} />
         </View>
+      ) : esTablet ? (
+        <FlatList
+          key={`grid-${numColumnas}`}
+          data={recetasFiltradas}
+          numColumns={numColumnas}
+          keyExtractor={(item) => item.id}
+          ListHeaderComponent={cabeceraComun}
+          columnWrapperStyle={styles.gridRow}
+          contentContainerStyle={styles.tabletContent}
+          renderItem={({ item }) => (
+            <RecetaCard
+              receta={item}
+              variant="grid"
+              cardWidth={anchoTarjetaGrid}
+              onPress={() => abrirDetalle(item.id)}
+              onToggleFavorita={() => toggleFavorita(item.id)}
+            />
+          )}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>No hay recetas que coincidan con tu búsqueda.</Text>
+          }
+        />
+      ) : (
+        <FlatList
+          key="list-phone"
+          data={recetasFiltradas}
+          keyExtractor={(item) => `fila-${item.id}`}
+          ListHeaderComponent={cabeceraComun}
+          contentContainerStyle={styles.phoneContent}
+          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+          renderItem={({ item }) => (
+            <View style={styles.rowContainer}>
+              <RecetaCard
+                receta={item}
+                variant="row"
+                onPress={() => abrirDetalle(item.id)}
+                onToggleFavorita={() => toggleFavorita(item.id)}
+              />
+            </View>
+          )}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>No hay recetas que coincidan con tu búsqueda.</Text>
+          }
+        />
+      )}
 
-        <View style={styles.card}>
-          <Text style={styles.cardTag}>HITO 1 · NAVEGACIÓN BASE</Text>
-          <Text style={styles.cardTitle}>Estructura Expo Router operativa</Text>
-          <Text style={styles.cardDesc}>
-            Prueba el paso de parámetros entre pantallas (equivalente a Screen.DetalleReceta)
-            o cambia de pestaña usando el menú inferior.
-          </Text>
+      <Pressable
+        style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+        onPress={() => setMostrarNueva(true)}
+        accessibilityLabel="Añadir Receta"
+      >
+        <Ionicons name="add" size={28} color={Colors.SuperficieBlanco} />
+      </Pressable>
 
-          <Pressable
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
-            onPress={() => router.push({ pathname: '/receta/[id]', params: { id: '1' } })}
-          >
-            <Ionicons name="restaurant-outline" size={18} color={Colors.SuperficieBlanco} />
-            <Text style={styles.primaryButtonText}>Ver detalle de Bife de Res (id=1)</Text>
-          </Pressable>
+      <NuevaRecetaModal
+        visible={mostrarNueva}
+        onCerrar={() => setMostrarNueva(false)}
+        onGuardar={(datos) => {
+          agregarReceta(datos);
+          setMostrarNueva(false);
+        }}
+      />
 
-          <Pressable
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}
-            onPress={() => router.push('/(tabs)/compras')}
-          >
-            <Ionicons name="cart-outline" size={18} color={Colors.Terracota} />
-            <Text style={styles.secondaryButtonText}>Ir a Lista de Compras</Text>
-          </Pressable>
-        </View>
-      </View>
+      <PerfilModal
+        visible={mostrarPerfil}
+        recetasCount={recetas.length}
+        favoritasCount={favoritasCount}
+        comprasCount={listaCompras.length}
+        onCerrar={() => setMostrarPerfil(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -57,16 +203,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.FondoCrema,
   },
-  container: {
+  loaderCenter: {
     flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  header: {
+  headerWrapper: {
+    paddingTop: 14,
+  },
+  topHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    paddingHorizontal: 20,
   },
   titulo: {
     fontSize: 28,
@@ -78,7 +227,7 @@ const styles = StyleSheet.create({
     color: Colors.TextoSecundario,
     marginTop: 2,
   },
-  avatar: {
+  avatarButton: {
     width: 46,
     height: 46,
     borderRadius: 23,
@@ -88,62 +237,102 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: {
+  searchBar: {
+    marginHorizontal: 20,
+    marginTop: 16,
     backgroundColor: Colors.SuperficieBlanco,
-    borderRadius: 20,
-    padding: 20,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: Colors.BordeSuave,
-    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  cardTag: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    color: Colors.Terracota,
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    color: Colors.TextoPrincipal,
   },
-  cardTitle: {
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  sectionTitle: {
     fontSize: 20,
     fontWeight: '700',
     color: Colors.TextoPrincipal,
   },
-  cardDesc: {
+  seeAllText: {
     fontSize: 14,
-    lineHeight: 20,
-    color: Colors.TextoSecundario,
-  },
-  primaryButton: {
-    marginTop: 8,
-    backgroundColor: Colors.Terracota,
-    borderRadius: 24,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  primaryButtonText: {
-    color: Colors.SuperficieBlanco,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  secondaryButton: {
-    backgroundColor: Colors.TerracotaFondo,
-    borderRadius: 24,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  secondaryButtonText: {
+    fontWeight: '600',
     color: Colors.Terracota,
-    fontSize: 15,
+  },
+  carouselList: {
+    paddingHorizontal: 20,
+    gap: 14,
+  },
+  shoppingCtaWrapper: {
+    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 18,
+  },
+  shoppingCta: {
+    backgroundColor: Colors.Terracota,
+    borderRadius: 28,
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  shoppingCtaText: {
+    color: Colors.SuperficieBlanco,
+    fontSize: 16,
     fontWeight: '700',
   },
-  buttonPressed: {
+  exploreTitle: {
+    paddingHorizontal: 20,
+    marginBottom: 12,
+  },
+  phoneContent: {
+    paddingBottom: 96,
+  },
+  tabletContent: {
+    paddingBottom: 96,
+  },
+  gridRow: {
+    paddingHorizontal: 24,
+    gap: 16,
+    marginBottom: 16,
+  },
+  rowContainer: {
+    paddingHorizontal: 20,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: Colors.TextoSecundario,
+    marginTop: 32,
+    fontSize: 14,
+  },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.Terracota,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 5,
+  },
+  pressed: {
     opacity: 0.85,
   },
 });

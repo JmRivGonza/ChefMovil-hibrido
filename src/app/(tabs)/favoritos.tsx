@@ -1,25 +1,56 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { RecetaCard } from '@/components/RecetaCard';
+import { useChef } from '@/state/ChefContext';
 import { Colors } from '@/theme/colors';
 
 /**
- * Pantalla Favoritos (Hito 1: esqueleto base).
- * En el Hito 2 mostrará las recetas marcadas como favoritas desde AsyncStorage.
+ * Pantalla Mis Favoritos: filtra de forma reactiva las recetas con esFavorita = true.
+ * Equivalente a FavoritosScreen.kt (UT2).
  */
 export default function FavoritosScreen() {
+  const { recetas, toggleFavorita } = useChef();
+  const favoritas = recetas.filter((r) => r.esFavorita);
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.container}>
         <Text style={styles.titulo}>Mis Favoritos</Text>
-        <Text style={styles.subtitulo}>Tus recetas guardadas con corazón</Text>
+        <Text style={styles.subtitulo}>{favoritas.length} recetas guardadas</Text>
 
-        <View style={styles.placeholder}>
-          <Ionicons name="heart-outline" size={44} color={Colors.Terracota} />
-          <Text style={styles.placeholderText}>
-            Listado reactivo de favoritos disponible en el Hito 2
-          </Text>
-        </View>
+        {favoritas.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Ionicons
+              name="heart-outline"
+              size={52}
+              color={Colors.TextoSecundario}
+              style={{ opacity: 0.45 }}
+            />
+            <Text style={styles.emptyTitle}>No tienes recetas favoritas aún.</Text>
+            <Text style={styles.emptySub}>
+              Toca el corazón en cualquier receta para guardarla aquí.
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={favoritas}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+            renderItem={({ item }) => (
+              <RecetaCard
+                receta={item}
+                variant="row"
+                onPress={() =>
+                  router.push({ pathname: '/receta/[id]', params: { id: item.id } })
+                }
+                onToggleFavorita={() => toggleFavorita(item.id)}
+              />
+            )}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -41,20 +72,30 @@ const styles = StyleSheet.create({
     color: Colors.TextoPrincipal,
   },
   subtitulo: {
-    fontSize: 14,
+    fontSize: 13,
     color: Colors.TextoSecundario,
-    marginTop: 4,
+    marginTop: 2,
+    marginBottom: 16,
   },
-  placeholder: {
+  listContent: {
+    paddingBottom: 30,
+  },
+  emptyBox: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-    paddingHorizontal: 24,
+    paddingBottom: 60,
+    gap: 8,
   },
-  placeholderText: {
-    textAlign: 'center',
-    fontSize: 15,
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.TextoPrincipal,
+    marginTop: 6,
+  },
+  emptySub: {
+    fontSize: 13,
     color: Colors.TextoSecundario,
+    textAlign: 'center',
   },
 });
