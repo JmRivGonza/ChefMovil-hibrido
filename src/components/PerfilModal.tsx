@@ -7,6 +7,7 @@ interface PerfilModalProps {
   recetasCount: number;
   favoritasCount: number;
   comprasCount: number;
+  usandoFirebase?: boolean;
   onCerrar: () => void;
 }
 
@@ -19,6 +20,7 @@ export function PerfilModal({
   recetasCount,
   favoritasCount,
   comprasCount,
+  usandoFirebase = false,
   onCerrar,
 }: PerfilModalProps) {
   return (
@@ -31,6 +33,27 @@ export function PerfilModal({
 
           <Text style={styles.name}>Chef Jonay</Text>
           <Text style={styles.rank}>Chef Creativo • Versión Híbrida UT3</Text>
+
+          <View
+            style={[
+              styles.syncBadge,
+              usandoFirebase ? styles.syncBadgeOnline : styles.syncBadgeLocal,
+            ]}
+          >
+            <Ionicons
+              name={usandoFirebase ? 'cloud-done' : 'phone-portrait-outline'}
+              size={14}
+              color={usandoFirebase ? Colors.VerdeCompletado : Colors.TextoSecundario}
+            />
+            <Text
+              style={[
+                styles.syncText,
+                { color: usandoFirebase ? Colors.VerdeCompletado : Colors.TextoSecundario },
+              ]}
+            >
+              {usandoFirebase ? 'Conectado a Firebase Firestore' : 'Modo local (AsyncStorage)'}
+            </Text>
+          </View>
 
           <View style={styles.statsBox}>
             <View style={styles.statItem}>
@@ -106,6 +129,25 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.Terracota,
     marginTop: 2,
+  },
+  syncBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+    marginTop: 8,
+  },
+  syncBadgeOnline: {
+    backgroundColor: '#E8F5E9',
+  },
+  syncBadgeLocal: {
+    backgroundColor: Colors.GrisPildora,
+  },
+  syncText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   statsBox: {
     flexDirection: 'row',

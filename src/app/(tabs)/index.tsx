@@ -28,7 +28,8 @@ export default function InicioScreen() {
   const numColumnas = width >= 1100 ? 4 : width >= 860 ? 3 : 2;
   const anchoTarjetaGrid = Math.floor((width - 48 - (numColumnas - 1) * 16) / numColumnas);
 
-  const { recetas, listaCompras, cargando, toggleFavorita, agregarReceta } = useChef();
+  const { recetas, listaCompras, cargando, usandoFirebase, toggleFavorita, agregarReceta } =
+    useChef();
   const [busqueda, setBusqueda] = useState('');
   const [mostrarNueva, setMostrarNueva] = useState(false);
   const [mostrarPerfil, setMostrarPerfil] = useState(false);
@@ -192,6 +193,7 @@ export default function InicioScreen() {
         recetasCount={recetas.length}
         favoritasCount={favoritasCount}
         comprasCount={listaCompras.length}
+        usandoFirebase={usandoFirebase}
         onCerrar={() => setMostrarPerfil(false)}
       />
     </SafeAreaView>
