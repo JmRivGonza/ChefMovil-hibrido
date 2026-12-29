@@ -1,15 +1,15 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ChefProvider } from '@/state/ChefContext';
 import { Colors } from '@/theme/colors';
 
 /**
  * Navegador raíz de la aplicación (equivalente a AppNavHost.kt en Jetpack Compose).
- * Gestiona las pantallas principales con BottomBar ((tabs)) y las pantallas
- * de detalle/cocina en pantalla completa con paso de parámetros por URL.
+ * Envuelve todas las rutas con ChefProvider para compartir estado entre pantallas.
  */
 export default function RootLayout() {
   return (
-    <>
+    <ChefProvider>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -21,6 +21,6 @@ export default function RootLayout() {
         <Stack.Screen name="receta/[id]" />
         <Stack.Screen name="cocina/[id]" />
       </Stack>
-    </>
+    </ChefProvider>
   );
 }
